@@ -1,0 +1,10 @@
+{
+  "name": "Letícia Pulquerio Beauty & Academy",
+  "short_name": "LP Beauty",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#11100f",
+  "theme_color": "#11100f",
+  "description": "Beleza, micropigmentação e Academy em Jacareí–SP."
+}
