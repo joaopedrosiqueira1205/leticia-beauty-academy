@@ -323,19 +323,54 @@ async function api(request, env) {
   }
 
   if (path === "/api/admin/setup" && request.method === "POST") {
-    const body = await bodyJson(request);
+   
+if (path === "/api/admin/setup" && request.method === "POST") {
+  let etapa = "inicialização";
+
+  try {
+    // 1. Validar token de configuração
+    etapa = "validação do token";
+
     const token = request.headers.get("x-setup-token");
 
-    if (!env.ADMIN_SETUP_TOKEN || token !== env.ADMIN_SETUP_TOKEN) {
-      return json({ success: false, message: "Autorização de configuração inválida." }, 403);
+    if (
+      !env.ADMIN_SETUP_TOKEN ||
+      !token ||
+      !constantTimeEqual(token, env.ADMIN_SETUP_TOKEN)
+    ) {
+      return json({
+        success: false,
+        message: "Autorização de configuração inválida."
+      }, 403);
     }
 
-    if (await env.ADMIN_KV.get("admin:leticia")) {
+    // 2. Verificar armazenamento KV
+    etapa = "verificação do armazenamento";
+
+    if (
+      !env.ADMIN_KV ||
+      typeof env.ADMIN_KV.get !== "function" ||
+      typeof env.ADMIN_KV.put !== "function"
+    ) {
+      throw new Error("Binding ADMIN_KV indisponível.");
+    }
+
+    // 3. Verificar administrador existente
+    etapa = "verificação do administrador";
+
+    const existingAdmin = await env.ADMIN_KV.get("admin:leticia");
+
+    if (existingAdmin) {
       return json({
         success: false,
         message: "O administrador já foi configurado. Use a tela de login."
       }, 409);
     }
+
+    // 4. Validar dados recebidos
+    etapa = "leitura dos dados";
+
+    const body = await bodyJson(request);
 
     if (
       !body ||
@@ -346,11 +381,17 @@ async function api(request, env) {
     ) {
       return json({
         success: false,
-        message: "Use o usuário leticia e uma senha com pelo menos 12 caracteres."
+        message: "Use o usuário leticia e uma senha entre 12 e 128 caracteres."
       }, 400);
     }
 
+    // 5. Gerar hash da senha
+    etapa = "geração do hash";
+
     const record = await hashPassword(body.password);
+
+    // 6. Salvar administrador no KV
+    etapa = "gravação do administrador";
 
     await env.ADMIN_KV.put(
       "admin:leticia",
@@ -363,9 +404,22 @@ async function api(request, env) {
 
     return json({
       success: true,
-      message: "Acesso da Letícia configurado. Guarde a senha em local seguro e remova o token de configuração."
+      message: "Acesso da Letícia configurado com sucesso."
     }, 201);
+
+  } catch (error) {
+    console.error(
+      "[ADMIN SETUP ERROR]",
+      etapa,
+      error?.message || String(error)
+    );
+
+    return json({
+      success: false,
+      message: "Falha na etapa: " + etapa + ". Consulte os logs do Worker."
+    }, 500);
   }
+}
 
   if (path === "/api/admin/reset-password" && request.method === "POST") {
     const body = await bodyJson(request);
