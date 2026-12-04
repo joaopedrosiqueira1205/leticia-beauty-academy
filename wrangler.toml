@@ -1,3 +1,8 @@
+
 name = "leticia-beauty-academy"
 compatibility_date = "2026-11-30"
 pages_build_output_dir = "."
+
+[[kv_namespaces]]
+binding = "ADMIN_KV"
+id = "928d2d5222a64eb689f6a713f950ee7a"
